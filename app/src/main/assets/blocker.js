@@ -93,6 +93,20 @@
     var step = reelLockStep(lock, path);
     lock = step.state;
     if (step.action === 'revert') location.replace(step.to);
+    if (normalize(path) === MAIN) nudgeLayout();
+  }
+
+  // Instagram lazily renders grid rows on scroll/resize. Scrolling is locked on Explore, so
+  // after coming back to it nothing would trigger the missing rows; fake those events.
+  // They are synthetic, so they never actually move the page.
+  function nudgeLayout() {
+    [100, 400, 1000].forEach(function (delay) {
+      setTimeout(function () {
+        window.dispatchEvent(new Event('resize'));
+        window.dispatchEvent(new Event('scroll'));
+        scheduleFix();
+      }, delay);
+    });
   }
 
   ['pushState', 'replaceState'].forEach(function (name) {
