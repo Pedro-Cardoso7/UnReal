@@ -119,6 +119,7 @@ class MainActivity : Activity() {
             webView.restoreState(savedInstanceState)
         } else {
             webView.loadUrl(RouteRules.BASE + RouteRules.MAIN)
+            AppUpdater(this, BuildConfig.UPDATE_REPO, BuildConfig.VERSION_CODE).checkAsync()
         }
     }
 

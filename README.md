@@ -71,3 +71,22 @@ node --test tests/js/blocker.test.js
 - If Instagram changes its page layout, a hidden icon may reappear; blocking itself is unaffected.
 - Vertical swipes are blocked on reel pages, which also stops scrolling a reel's comment sheet.
 - This is a self-control tool, not tamper-proof: the official app or a browser still work.
+
+## Auto-update
+
+Every push to `master` runs [`.github/workflows/release.yml`](.github/workflows/release.yml): tests, builds a signed release APK and publishes it as a GitHub Release tagged `v<100 + run number>`. On launch the app checks the repo's latest release; if its tag is newer than the installed `versionCode` it offers to download and install it (Android always asks you to confirm the install).
+
+Setup (once):
+
+1. Make the GitHub repo **public** (the app reads releases without a token).
+2. Add repository secrets (Settings → Secrets and variables → Actions) from `D:\Projects\tools\unreal-signing\SECRETS.txt`: `UNREAL_KEYSTORE_BASE64`, `UNREAL_KEYSTORE_PASSWORD`, `UNREAL_KEY_ALIAS`, `UNREAL_KEY_PASSWORD`.
+3. Push to `master`, wait for the Release workflow, then on the phone uninstall any debug build and install the APK from the release page. From then on updates come in through the app.
+
+The signing key (`release.jks`) must never be committed or lost: updates only install if signed with the same key.
+
+Build a signed release locally:
+
+```bash
+export UNREAL_KEYSTORE_PATH=... UNREAL_KEYSTORE_PASSWORD=... UNREAL_KEY_ALIAS=unreal UNREAL_KEY_PASSWORD=...
+./gradlew :app:assembleRelease
+```
