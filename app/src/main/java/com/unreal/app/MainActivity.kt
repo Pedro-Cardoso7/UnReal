@@ -4,14 +4,19 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.view.View
+import android.view.WindowInsets
 import android.webkit.CookieManager
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 
@@ -27,7 +32,12 @@ class MainActivity : Activity() {
         blockerJs = assets.open("blocker.js").bufferedReader().use { it.readText() }
 
         webView = WebView(this)
-        setContentView(webView)
+        val root = FrameLayout(this).apply {
+            setBackgroundColor(Color.BLACK)
+            addView(webView, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+        }
+        setContentView(root)
+        applySystemBarInsets(root)
 
         webView.settings.apply {
             javaScriptEnabled = true
@@ -118,6 +128,24 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
+    }
+
+    /**
+     * targetSdk 35+ forces edge-to-edge on Android 15+, so content would draw under the
+     * status and navigation bars. Pad the container by the system bar, display cutout and
+     * keyboard insets so the WebView sits between the bars and above the keyboard.
+     */
+    private fun applySystemBarInsets(container: View) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        container.setOnApplyWindowInsetsListener { v, insets ->
+            val bars = insets.getInsets(
+                WindowInsets.Type.systemBars() or
+                    WindowInsets.Type.displayCutout() or
+                    WindowInsets.Type.ime()
+            )
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            WindowInsets.CONSUMED
+        }
     }
 
     private fun openExternal(url: Uri) {
