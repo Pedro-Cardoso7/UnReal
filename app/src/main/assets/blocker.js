@@ -52,6 +52,18 @@
     return null;
   }
 
+  // True when a visible video fills most of the viewport, i.e. a reel viewer is open. Reels
+  // opened from DMs play over the chat without changing the URL, so the path rules miss them.
+  var LARGE_VIDEO_RATIO = 0.6;
+  function hasLargeVideo(rects, viewportHeight) {
+    for (var i = 0; i < rects.length; i++) {
+      var r = rects[i];
+      var visible = r.bottom > 0 && r.top < viewportHeight;
+      if (visible && r.height >= viewportHeight * LARGE_VIDEO_RATIO) return true;
+    }
+    return false;
+  }
+
   function isTransparent(color) {
     return !color || color === 'transparent' || /rgba\(.*,\s*0\)$/.test(color);
   }
@@ -71,6 +83,7 @@
     reelLockStep: reelLockStep,
     findBottomBar: findBottomBar,
     solidColor: solidColor,
+    hasLargeVideo: hasLargeVideo,
     EMPTY_LOCK: EMPTY_LOCK
   };
 
@@ -133,17 +146,37 @@
     var root = document.scrollingElement;
     if (root) savedScroll.push({ el: root, top: root.scrollTop, left: root.scrollLeft });
   }
+  // Decided once per gesture at touchstart: locked page, or a full-screen video (reel viewer).
+  var gestureLocked = false;
+  var unlockTimer = 0;
+  // Release the lock shortly after the finger lifts, so the page's own scrolling afterwards
+  // (e.g. a chat jumping to its latest message once the reel is closed) isn't undone.
+  window.addEventListener('touchend', function () {
+    clearTimeout(unlockTimer);
+    unlockTimer = setTimeout(function () { gestureLocked = false; }, 500);
+  }, { capture: true, passive: true });
+  function videoRects() {
+    var videos = document.getElementsByTagName('video'), rects = [];
+    for (var i = 0; i < videos.length; i++) rects.push(videos[i].getBoundingClientRect());
+    return rects;
+  }
+  function lockedNow() {
+    var viewportHeight = window.innerHeight || document.documentElement.clientHeight || screen.height;
+    return isScrollLocked(location.pathname) || hasLargeVideo(videoRects(), viewportHeight);
+  }
   window.addEventListener('touchstart', function (e) {
-    if (isScrollLocked(location.pathname)) rememberScroll(e.target);
+    clearTimeout(unlockTimer);
+    gestureLocked = lockedNow();
+    if (gestureLocked) rememberScroll(e.target);
   }, { capture: true, passive: true });
   window.addEventListener('touchmove', function (e) {
-    if (isScrollLocked(location.pathname) && e.cancelable) e.preventDefault();
+    if (gestureLocked && e.cancelable) e.preventDefault();
   }, { capture: true, passive: false });
   window.addEventListener('wheel', function (e) {
-    if (isScrollLocked(location.pathname)) e.preventDefault();
+    if (lockedNow()) e.preventDefault();
   }, { capture: true, passive: false });
   document.addEventListener('scroll', function (e) {
-    if (!isScrollLocked(location.pathname)) return;
+    if (!gestureLocked && !isScrollLocked(location.pathname)) return;
     var el = e.target === document ? document.scrollingElement : e.target;
     for (var i = 0; i < savedScroll.length; i++) {
       var s = savedScroll[i];

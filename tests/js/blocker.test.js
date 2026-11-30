@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { decideRoute, reelId, reelLockStep, isScrollLocked, findBottomBar, solidColor, EMPTY_LOCK } =
+const { decideRoute, reelId, reelLockStep, isScrollLocked, findBottomBar, solidColor, hasLargeVideo, EMPTY_LOCK } =
   require('../../app/src/main/assets/blocker.js');
 
 test('home redirects to explore', () => {
@@ -103,4 +103,17 @@ test('solidColor picks the first non-transparent color, else white', () => {
   assert.equal(solidColor(['rgba(0, 0, 0, 0)', 'rgb(0, 0, 0)']), 'rgb(0, 0, 0)');
   assert.equal(solidColor(['transparent', '', 'rgb(250, 250, 250)']), 'rgb(250, 250, 250)');
   assert.equal(solidColor(['rgba(0, 0, 0, 0)', 'transparent']), 'rgb(255, 255, 255)');
+});
+
+test('hasLargeVideo detects a visible video filling most of the screen', () => {
+  const vh = 800;
+  // reel viewer opened over a DM thread
+  assert.equal(hasLargeVideo([{ top: 0, bottom: 800, height: 800 }], vh), true);
+  assert.equal(hasLargeVideo([{ top: 100, bottom: 600, height: 500 }], vh), true);
+  // small video bubble in a chat
+  assert.equal(hasLargeVideo([{ top: 300, bottom: 500, height: 200 }], vh), false);
+  // large video scrolled completely off screen
+  assert.equal(hasLargeVideo([{ top: 900, bottom: 1700, height: 800 }], vh), false);
+  assert.equal(hasLargeVideo([{ top: -900, bottom: -100, height: 800 }], vh), false);
+  assert.equal(hasLargeVideo([], vh), false);
 });
