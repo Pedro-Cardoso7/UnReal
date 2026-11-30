@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.WindowInsets
+import android.window.OnBackInvokedDispatcher
 import android.webkit.CookieManager
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -38,6 +39,14 @@ class MainActivity : Activity() {
         }
         setContentView(root)
         applySystemBarInsets(root)
+
+        // targetSdk 36 enables predictive back: onBackPressed() is no longer called on
+        // Android 13+, the system just finishes the activity. Handle back explicitly.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT
+            ) { handleBack() }
+        }
 
         webView.settings.apply {
             javaScriptEnabled = true
@@ -127,7 +136,11 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
+        handleBack()
+    }
+
+    private fun handleBack() {
+        if (webView.canGoBack()) webView.goBack() else finish()
     }
 
     /**
