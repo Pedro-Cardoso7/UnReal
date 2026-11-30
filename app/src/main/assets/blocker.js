@@ -35,12 +35,19 @@
     return { state: state, action: 'revert', to: state.lockedPath };
   }
 
-  // Nearest ancestor of `el` (inclusive) that is position:fixed at the bottom of the viewport.
-  // Used to find Instagram's tab bar without relying on its (frequently changing) class names.
-  function findBottomBar(el, getStyle) {
+  // A tab bar is thin; full-screen fixed layers (modals, app wrappers) are also "fixed at the
+  // bottom" and must not be mistaken for it.
+  var MAX_BAR_HEIGHT = 120;
+
+  // Nearest ancestor of `el` (inclusive) that is a thin position:fixed bar at the bottom of the
+  // viewport. Finds Instagram's tab bar without relying on its (frequently changing) class names.
+  function findBottomBar(el, getStyle, getHeight) {
     for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
       var st = getStyle(n);
-      if (st.position === 'fixed' && parseFloat(st.bottom) <= 1) return n;
+      if (st.position !== 'fixed' || !(parseFloat(st.bottom) <= 1)) continue;
+      var h = getHeight(n);
+      if (h > 0 && h <= MAX_BAR_HEIGHT) return n;
+      return null; // a large fixed layer: the bar, if any, is not above it
     }
     return null;
   }
@@ -148,21 +155,27 @@
   // Instagram's bottom tab bar is see-through on some pages (e.g. search) and covers the
   // last results. Give it a solid background and reserve its height below the content.
   var NAV_LINKS = 'a[href="/explore/"], a[href^="/direct/inbox"]';
+  var paddedEl = null; // element we added bottom padding to, so it can be undone
+  function heightOf(n) { return n.getBoundingClientRect().height; }
+  function setPadding(el, pad) {
+    if (paddedEl && paddedEl !== el) paddedEl.style.removeProperty('padding-bottom');
+    paddedEl = el;
+    if (el && el.style.paddingBottom !== pad) el.style.paddingBottom = pad;
+  }
   function fixBottomBar() {
     var links = document.querySelectorAll(NAV_LINKS);
     for (var i = 0; i < links.length; i++) {
-      var bar = findBottomBar(links[i], getComputedStyle);
+      var bar = findBottomBar(links[i], getComputedStyle, heightOf);
       if (!bar) continue;
       var bg = solidColor([
         getComputedStyle(document.body).backgroundColor,
         getComputedStyle(document.documentElement).backgroundColor
       ]);
       if (bar.style.backgroundColor !== bg) bar.style.setProperty('background-color', bg, 'important');
-      var pad = Math.ceil(bar.getBoundingClientRect().height) + 'px';
-      var content = document.querySelector('main') || document.body;
-      if (content.style.paddingBottom !== pad) content.style.paddingBottom = pad;
+      setPadding(document.querySelector('main') || document.body, Math.ceil(heightOf(bar)) + 'px');
       return;
     }
+    setPadding(null, ''); // no tab bar on this page: remove any padding we added
   }
   var fixScheduled = false;
   function scheduleFix() {

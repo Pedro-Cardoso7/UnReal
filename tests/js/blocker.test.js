@@ -69,23 +69,34 @@ test('leaving to a non-reel path clears the lock', () => {
   assert.equal(r2.state.lockedId, 'B');
 });
 
-// Fake DOM nodes: { style, parentElement }, nodeType 1 = element.
-function node(style, parent) {
-  return { nodeType: 1, style: style, parentElement: parent || null };
+// Fake DOM nodes: { style, height, parentElement }, nodeType 1 = element.
+function node(style, parent, height) {
+  return { nodeType: 1, style: style, height: height === undefined ? 50 : height, parentElement: parent || null };
 }
 const getStyle = (n) => n.style;
+const getHeight = (n) => n.height;
 
 test('findBottomBar returns the nearest ancestor fixed to the bottom', () => {
   const bar = node({ position: 'fixed', bottom: '0px' }, node({ position: 'static', bottom: 'auto' }));
   const link = node({ position: 'static', bottom: 'auto' }, node({ position: 'relative', bottom: 'auto' }, bar));
-  assert.equal(findBottomBar(link, getStyle), bar);
+  assert.equal(findBottomBar(link, getStyle, getHeight), bar);
 });
 
 test('findBottomBar ignores fixed elements not at the bottom', () => {
   const header = node({ position: 'fixed', bottom: 'auto' });
   const link = node({ position: 'static', bottom: 'auto' }, header);
-  assert.equal(findBottomBar(link, getStyle), null);
-  assert.equal(findBottomBar(null, getStyle), null);
+  assert.equal(findBottomBar(link, getStyle, getHeight), null);
+  assert.equal(findBottomBar(null, getStyle, getHeight), null);
+});
+
+test('findBottomBar skips full-screen fixed layers and finds the thin bar inside', () => {
+  const overlay = node({ position: 'fixed', bottom: '0px' }, null, 800);
+  const link = node({ position: 'static', bottom: 'auto' }, overlay);
+  assert.equal(findBottomBar(link, getStyle, getHeight), null);
+
+  const bar = node({ position: 'fixed', bottom: '0px' }, overlay, 56);
+  const link2 = node({ position: 'static', bottom: 'auto' }, bar);
+  assert.equal(findBottomBar(link2, getStyle, getHeight), bar);
 });
 
 test('solidColor picks the first non-transparent color, else white', () => {
