@@ -98,20 +98,40 @@
   });
   window.addEventListener('popstate', check);
 
-  // Block vertical swipes / wheel where scrolling is locked (Explore grid, single reels).
-  var startX = 0, startY = 0;
+  // Block scrolling where it is locked (Explore grid, single reels).
+  // 1. Cancel every touchmove: once a scroll has started the browser no longer lets it be
+  //    cancelled, so waiting until a move "looks vertical" is too late.
+  // 2. Undo any scroll that still gets through: remember the scroll position of the touched
+  //    element and its ancestors at touchstart, and restore it on scroll.
+  var savedScroll = [];
+  function rememberScroll(target) {
+    savedScroll = [];
+    for (var n = target; n && n.nodeType === 1; n = n.parentElement) {
+      savedScroll.push({ el: n, top: n.scrollTop, left: n.scrollLeft });
+    }
+    var root = document.scrollingElement;
+    if (root) savedScroll.push({ el: root, top: root.scrollTop, left: root.scrollLeft });
+  }
   window.addEventListener('touchstart', function (e) {
-    var t = e.touches[0];
-    if (t) { startX = t.clientX; startY = t.clientY; }
+    if (isScrollLocked(location.pathname)) rememberScroll(e.target);
   }, { capture: true, passive: true });
   window.addEventListener('touchmove', function (e) {
-    if (!isScrollLocked(location.pathname)) return;
-    var t = e.touches[0];
-    if (t && Math.abs(t.clientY - startY) > Math.abs(t.clientX - startX)) e.preventDefault();
+    if (isScrollLocked(location.pathname) && e.cancelable) e.preventDefault();
   }, { capture: true, passive: false });
   window.addEventListener('wheel', function (e) {
     if (isScrollLocked(location.pathname)) e.preventDefault();
   }, { capture: true, passive: false });
+  document.addEventListener('scroll', function (e) {
+    if (!isScrollLocked(location.pathname)) return;
+    var el = e.target === document ? document.scrollingElement : e.target;
+    for (var i = 0; i < savedScroll.length; i++) {
+      var s = savedScroll[i];
+      if (s.el === el && (el.scrollTop !== s.top || el.scrollLeft !== s.left)) {
+        el.scrollTop = s.top;
+        el.scrollLeft = s.left;
+      }
+    }
+  }, { capture: true, passive: true });
 
   // Cosmetic: hide links to blocked destinations. Blocking never depends on this.
   var CSS = 'a[href="/"],a[href="/reels/"]{display:none!important}';
