@@ -80,7 +80,6 @@ rules are mirrored in JS:
 ### 4. Cosmetic CSS (injected by `blocker.js`)
 Hide links to blocked destinations:
 `a[href="/"], a[href="/reels/"], a[href="/explore/"]` → `display:none !important`.
-Also hide the Explore grid if rendered under `/explore/search/`.
 Cosmetic only — blocking correctness never depends on CSS selectors.
 
 ### 5. External links
