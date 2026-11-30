@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { decideRoute, reelId, reelLockStep, isScrollLocked, EMPTY_LOCK } =
+const { decideRoute, reelId, reelLockStep, isScrollLocked, findBottomBar, solidColor, EMPTY_LOCK } =
   require('../../app/src/main/assets/blocker.js');
 
 test('home redirects to explore', () => {
@@ -67,4 +67,29 @@ test('leaving to a non-reel path clears the lock', () => {
   const r2 = reelLockStep(r.state, '/reel/B/');
   assert.equal(r2.action, 'allow');
   assert.equal(r2.state.lockedId, 'B');
+});
+
+// Fake DOM nodes: { style, parentElement }, nodeType 1 = element.
+function node(style, parent) {
+  return { nodeType: 1, style: style, parentElement: parent || null };
+}
+const getStyle = (n) => n.style;
+
+test('findBottomBar returns the nearest ancestor fixed to the bottom', () => {
+  const bar = node({ position: 'fixed', bottom: '0px' }, node({ position: 'static', bottom: 'auto' }));
+  const link = node({ position: 'static', bottom: 'auto' }, node({ position: 'relative', bottom: 'auto' }, bar));
+  assert.equal(findBottomBar(link, getStyle), bar);
+});
+
+test('findBottomBar ignores fixed elements not at the bottom', () => {
+  const header = node({ position: 'fixed', bottom: 'auto' });
+  const link = node({ position: 'static', bottom: 'auto' }, header);
+  assert.equal(findBottomBar(link, getStyle), null);
+  assert.equal(findBottomBar(null, getStyle), null);
+});
+
+test('solidColor picks the first non-transparent color, else white', () => {
+  assert.equal(solidColor(['rgba(0, 0, 0, 0)', 'rgb(0, 0, 0)']), 'rgb(0, 0, 0)');
+  assert.equal(solidColor(['transparent', '', 'rgb(250, 250, 250)']), 'rgb(250, 250, 250)');
+  assert.equal(solidColor(['rgba(0, 0, 0, 0)', 'transparent']), 'rgb(255, 255, 255)');
 });

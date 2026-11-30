@@ -35,11 +35,35 @@
     return { state: state, action: 'revert', to: state.lockedPath };
   }
 
+  // Nearest ancestor of `el` (inclusive) that is position:fixed at the bottom of the viewport.
+  // Used to find Instagram's tab bar without relying on its (frequently changing) class names.
+  function findBottomBar(el, getStyle) {
+    for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
+      var st = getStyle(n);
+      if (st.position === 'fixed' && parseFloat(st.bottom) <= 1) return n;
+    }
+    return null;
+  }
+
+  function isTransparent(color) {
+    return !color || color === 'transparent' || /rgba\(.*,\s*0\)$/.test(color);
+  }
+
+  // First opaque color from `colors`, falling back to white.
+  function solidColor(colors) {
+    for (var i = 0; i < colors.length; i++) {
+      if (!isTransparent(colors[i])) return colors[i];
+    }
+    return 'rgb(255, 255, 255)';
+  }
+
   var api = {
     decideRoute: decideRoute,
     reelId: reelId,
     isScrollLocked: isScrollLocked,
     reelLockStep: reelLockStep,
+    findBottomBar: findBottomBar,
+    solidColor: solidColor,
     EMPTY_LOCK: EMPTY_LOCK
   };
 
@@ -100,6 +124,36 @@
   }
   addStyle();
   document.addEventListener('DOMContentLoaded', addStyle);
+
+  // Instagram's bottom tab bar is see-through on some pages (e.g. search) and covers the
+  // last results. Give it a solid background and reserve its height below the content.
+  var NAV_LINKS = 'a[href="/explore/"], a[href^="/direct/inbox"]';
+  function fixBottomBar() {
+    var links = document.querySelectorAll(NAV_LINKS);
+    for (var i = 0; i < links.length; i++) {
+      var bar = findBottomBar(links[i], getComputedStyle);
+      if (!bar) continue;
+      var bg = solidColor([
+        getComputedStyle(document.body).backgroundColor,
+        getComputedStyle(document.documentElement).backgroundColor
+      ]);
+      if (bar.style.backgroundColor !== bg) bar.style.setProperty('background-color', bg, 'important');
+      var pad = Math.ceil(bar.getBoundingClientRect().height) + 'px';
+      var content = document.querySelector('main') || document.body;
+      if (content.style.paddingBottom !== pad) content.style.paddingBottom = pad;
+      return;
+    }
+  }
+  var fixScheduled = false;
+  function scheduleFix() {
+    if (fixScheduled) return;
+    fixScheduled = true;
+    setTimeout(function () {
+      fixScheduled = false;
+      if (document.body) fixBottomBar();
+    }, 50);
+  }
+  new MutationObserver(scheduleFix).observe(document.documentElement, { childList: true, subtree: true });
 
   check();
 })();
