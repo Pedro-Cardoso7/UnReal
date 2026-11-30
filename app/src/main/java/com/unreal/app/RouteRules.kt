@@ -7,11 +7,11 @@ sealed interface Decision {
 
 object RouteRules {
     const val BASE = "https://www.instagram.com"
-    /** Main page of the app: Instagram's search page (has the bottom tab bar). */
-    const val MAIN = "/explore/search/"
+    /** Main page of the app: the Explore grid (scrolling there is blocked by blocker.js). */
+    const val MAIN = "/explore/"
 
     fun decide(path: String?): Decision = when (normalize(path)) {
-        "/", "/reels/", "/explore/" -> Decision.Redirect(MAIN)
+        "/", "/reels/" -> Decision.Redirect(MAIN)
         else -> Decision.Allow
     }
 

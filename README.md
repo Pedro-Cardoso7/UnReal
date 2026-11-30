@@ -2,14 +2,14 @@
 
 Instagram without the endless scroll. An Android app that wraps instagram.com in a WebView and keeps everything useful — DMs, search, profiles, posts, stories, notifications, posting — while removing:
 
-- the **Home feed** (redirects to search)
-- the **Reels tab** (redirects to search)
-- the **Explore grid** (redirects to search)
+- the **Home feed** (redirects to Explore)
+- the **Reels tab** (redirects to Explore)
+- **scrolling the Explore grid** — you see the first screen of it, nothing more
 - **scrolling from one reel to the next** — a reel sent to you in a DM, or opened from a profile, plays on its own; swiping to the next one is blocked
 
 You log in through Instagram's own web login. No unofficial APIs are used.
 
-The app opens on Instagram's **search page**, which is its main page: it has the bottom tab bar (minus Home and Reels) for getting to DMs, notifications and your profile. Back goes to the previous page; on the search page, press back twice to exit.
+The app opens on Instagram's **Explore page**, which is its main page: the grid is visible but can't be scrolled, the search bar works, and the bottom tab bar (minus Home and Reels) gets you to DMs, notifications and your profile. Back goes to the previous page; on Explore, press back twice to exit.
 
 ## How it works
 
@@ -17,13 +17,13 @@ Blocking happens in two layers that share the same route table:
 
 | Path | Action |
 |---|---|
-| `/` (Home) | redirect to `/explore/search/` |
-| `/reels/` (Reels tab) | redirect to `/explore/search/` |
-| `/explore/` (grid) | redirect to `/explore/search/` |
+| `/` (Home) | redirect to `/explore/` |
+| `/reels/` (Reels tab) | redirect to `/explore/` |
+| `/explore/` (grid) | allowed, scrolling blocked |
 | anything else | allowed |
 
 - **`RouteRules.kt`** — applied to full page loads via `shouldOverrideUrlLoading`.
-- **`blocker.js`** — injected at document start; Instagram is a single-page app, so it hooks `history.pushState` / `replaceState` / `popstate` and applies the same rules to in-app navigation. It also implements the **one-reel lock**: once a reel is opened, navigating to a different reel id reverts to the original, and vertical swipes on reel pages are blocked. CSS hides the Home / Reels links (cosmetic only — blocking relies on URLs, not page layout).
+- **`blocker.js`** — injected at document start; Instagram is a single-page app, so it hooks `history.pushState` / `replaceState` / `popstate` and applies the same rules to in-app navigation. It also implements the **one-reel lock**: once a reel is opened, navigating to a different reel id reverts to the original, and vertical swipes are blocked on reel pages and on the Explore grid. CSS hides the Home / Reels links (cosmetic only — blocking relies on URLs, not page layout).
 - Links outside Instagram open in the system browser.
 
 ## Project layout

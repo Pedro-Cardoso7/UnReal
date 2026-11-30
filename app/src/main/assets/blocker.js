@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var SEARCH = '/explore/search/';
+  var MAIN = '/explore/';
   var REEL_RE = /^\/reels?\/([A-Za-z0-9_-]+)\/?$/;
   var EMPTY_LOCK = { lockedId: null, lockedPath: null };
 
@@ -12,13 +12,19 @@
 
   function decideRoute(path) {
     var p = normalize(path);
-    if (p === '/' || p === '/reels/' || p === '/explore/') return { action: 'redirect', to: SEARCH };
+    if (p === '/' || p === '/reels/') return { action: 'redirect', to: MAIN };
     return { action: 'allow' };
   }
 
   function reelId(path) {
     var m = REEL_RE.exec(path || '');
     return m ? m[1] : null;
+  }
+
+  // Pages where scrolling is blocked: the Explore grid (no endless feed) and single reels
+  // (no swiping to the next reel).
+  function isScrollLocked(path) {
+    return normalize(path) === MAIN || reelId(path) !== null;
   }
 
   function reelLockStep(state, path) {
@@ -29,7 +35,13 @@
     return { state: state, action: 'revert', to: state.lockedPath };
   }
 
-  var api = { decideRoute: decideRoute, reelId: reelId, reelLockStep: reelLockStep, EMPTY_LOCK: EMPTY_LOCK };
+  var api = {
+    decideRoute: decideRoute,
+    reelId: reelId,
+    isScrollLocked: isScrollLocked,
+    reelLockStep: reelLockStep,
+    EMPTY_LOCK: EMPTY_LOCK
+  };
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
@@ -62,23 +74,22 @@
   });
   window.addEventListener('popstate', check);
 
-  // Block vertical swipes / wheel on single-reel pages (stops scrolling to next reel).
+  // Block vertical swipes / wheel where scrolling is locked (Explore grid, single reels).
   var startX = 0, startY = 0;
   window.addEventListener('touchstart', function (e) {
     var t = e.touches[0];
     if (t) { startX = t.clientX; startY = t.clientY; }
   }, { capture: true, passive: true });
   window.addEventListener('touchmove', function (e) {
-    if (!reelId(location.pathname)) return;
+    if (!isScrollLocked(location.pathname)) return;
     var t = e.touches[0];
     if (t && Math.abs(t.clientY - startY) > Math.abs(t.clientX - startX)) e.preventDefault();
   }, { capture: true, passive: false });
   window.addEventListener('wheel', function (e) {
-    if (reelId(location.pathname)) e.preventDefault();
+    if (isScrollLocked(location.pathname)) e.preventDefault();
   }, { capture: true, passive: false });
 
   // Cosmetic: hide links to blocked destinations. Blocking never depends on this.
-  // The Explore tab icon stays visible: its target redirects to search, the main page.
   var CSS = 'a[href="/"],a[href="/reels/"]{display:none!important}';
   function addStyle() {
     if (document.getElementById('unreal-css')) return;

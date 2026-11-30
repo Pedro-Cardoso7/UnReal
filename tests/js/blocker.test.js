@@ -1,25 +1,30 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { decideRoute, reelId, reelLockStep, EMPTY_LOCK } =
+const { decideRoute, reelId, reelLockStep, isScrollLocked, EMPTY_LOCK } =
   require('../../app/src/main/assets/blocker.js');
 
-test('home redirects to search', () => {
-  assert.deepEqual(decideRoute('/'), { action: 'redirect', to: '/explore/search/' });
-  assert.deepEqual(decideRoute(''), { action: 'redirect', to: '/explore/search/' });
+test('home redirects to explore', () => {
+  assert.deepEqual(decideRoute('/'), { action: 'redirect', to: '/explore/' });
+  assert.deepEqual(decideRoute(''), { action: 'redirect', to: '/explore/' });
 });
 
-test('reels tab redirects to search, with or without trailing slash', () => {
-  assert.deepEqual(decideRoute('/reels/'), { action: 'redirect', to: '/explore/search/' });
-  assert.deepEqual(decideRoute('/reels'), { action: 'redirect', to: '/explore/search/' });
+test('reels tab redirects to explore, with or without trailing slash', () => {
+  assert.deepEqual(decideRoute('/reels/'), { action: 'redirect', to: '/explore/' });
+  assert.deepEqual(decideRoute('/reels'), { action: 'redirect', to: '/explore/' });
 });
 
-test('explore grid redirects to search', () => {
-  assert.deepEqual(decideRoute('/explore/'), { action: 'redirect', to: '/explore/search/' });
-  assert.deepEqual(decideRoute('/explore'), { action: 'redirect', to: '/explore/search/' });
+test('scroll is locked on explore grid and single reels only', () => {
+  assert.equal(isScrollLocked('/explore/'), true);
+  assert.equal(isScrollLocked('/explore'), true);
+  assert.equal(isScrollLocked('/reel/ABC/'), true);
+  assert.equal(isScrollLocked('/reels/ABC/'), true);
+  assert.equal(isScrollLocked('/explore/search/'), false);
+  assert.equal(isScrollLocked('/direct/t/123/'), false);
+  assert.equal(isScrollLocked('/someuser/'), false);
 });
 
 test('everything else is allowed', () => {
-  for (const p of ['/direct/inbox/', '/direct/t/123/', '/explore/search/',
+  for (const p of ['/explore/', '/direct/inbox/', '/direct/t/123/', '/explore/search/',
                    '/someuser/', '/someuser/reels/', '/p/ABC/', '/reel/ABC/',
                    '/reels/ABC/', '/accounts/login/', '/stories/someuser/1/']) {
     assert.deepEqual(decideRoute(p), { action: 'allow' }, p);

@@ -6,32 +6,28 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RouteRulesTest {
-    @Test fun homeRedirectsToSearch() {
-        assertEquals(Decision.Redirect("/explore/search/"), RouteRules.decide("/"))
-        assertEquals(Decision.Redirect("/explore/search/"), RouteRules.decide(""))
-        assertEquals(Decision.Redirect("/explore/search/"), RouteRules.decide(null))
+    @Test fun homeRedirectsToExplore() {
+        assertEquals(Decision.Redirect("/explore/"), RouteRules.decide("/"))
+        assertEquals(Decision.Redirect("/explore/"), RouteRules.decide(""))
+        assertEquals(Decision.Redirect("/explore/"), RouteRules.decide(null))
     }
 
-    @Test fun reelsTabRedirectsToSearch() {
-        assertEquals(Decision.Redirect("/explore/search/"), RouteRules.decide("/reels/"))
-        assertEquals(Decision.Redirect("/explore/search/"), RouteRules.decide("/reels"))
-    }
-
-    @Test fun exploreRedirectsToSearch() {
-        assertEquals(Decision.Redirect("/explore/search/"), RouteRules.decide("/explore/"))
-        assertEquals(Decision.Redirect("/explore/search/"), RouteRules.decide("/explore"))
+    @Test fun reelsTabRedirectsToExplore() {
+        assertEquals(Decision.Redirect("/explore/"), RouteRules.decide("/reels/"))
+        assertEquals(Decision.Redirect("/explore/"), RouteRules.decide("/reels"))
     }
 
     @Test fun otherPathsAllowed() {
-        listOf("/direct/inbox/", "/explore/search/", "/someuser/", "/someuser/reels/",
+        listOf("/explore/", "/explore", "/direct/inbox/", "/explore/search/", "/someuser/", "/someuser/reels/",
                "/reel/ABC/", "/reels/ABC/", "/p/ABC/", "/accounts/login/").forEach {
             assertEquals(it, Decision.Allow, RouteRules.decide(it))
         }
     }
 
-    @Test fun mainPageIsSearch() {
-        assertTrue(RouteRules.isMain("/explore/search/"))
-        assertTrue(RouteRules.isMain("/explore/search"))
+    @Test fun mainPageIsExplore() {
+        assertTrue(RouteRules.isMain("/explore/"))
+        assertTrue(RouteRules.isMain("/explore"))
+        assertFalse(RouteRules.isMain("/explore/search/"))
         assertFalse(RouteRules.isMain("/direct/inbox/"))
         assertFalse(RouteRules.isMain(null))
     }

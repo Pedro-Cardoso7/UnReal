@@ -144,7 +144,7 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Off the main (search) page: back goes to the previous page, or to the main page when
+     * Off the main (Explore) page: back goes to the previous page, or to the main page when
      * there is no history. On the main page: the first press shows a hint and only a second
      * press within [EXIT_WINDOW_MS] exits.
      */
