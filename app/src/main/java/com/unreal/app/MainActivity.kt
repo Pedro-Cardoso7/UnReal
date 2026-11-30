@@ -8,6 +8,8 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
+import android.widget.Toast
 import android.view.View
 import android.view.WindowInsets
 import android.window.OnBackInvokedDispatcher
@@ -27,6 +29,7 @@ class MainActivity : Activity() {
     private lateinit var blockerJs: String
     private var docStartSupported = false
     private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private var lastBackAt = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -139,8 +142,24 @@ class MainActivity : Activity() {
         handleBack()
     }
 
+    /**
+     * Back goes to the previous page, except on the DM inbox (or when there is no history):
+     * there the first press shows a hint and only a second press within [EXIT_WINDOW_MS] exits.
+     */
     private fun handleBack() {
-        if (webView.canGoBack()) webView.goBack() else finish()
+        val path = webView.url?.let { Uri.parse(it).path }
+        val atInbox = path == null || path.trimEnd('/') == RouteRules.INBOX.trimEnd('/')
+        if (!atInbox && webView.canGoBack()) {
+            webView.goBack()
+            return
+        }
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastBackAt < EXIT_WINDOW_MS) {
+            finish()
+        } else {
+            lastBackAt = now
+            Toast.makeText(this, "Press back again to exit", Toast.LENGTH_SHORT).show()
+        }
     }
 
     /**
@@ -171,5 +190,6 @@ class MainActivity : Activity() {
 
     companion object {
         private const val FILE_REQUEST = 1001
+        private const val EXIT_WINDOW_MS = 2000L
     }
 }
