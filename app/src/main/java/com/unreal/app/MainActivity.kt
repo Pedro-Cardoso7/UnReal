@@ -26,6 +26,7 @@ import androidx.webkit.WebViewFeature
 class MainActivity : Activity() {
 
     private lateinit var webView: WebView
+    private val updater by lazy { AppUpdater(this, BuildConfig.UPDATE_REPO, BuildConfig.VERSION_CODE) }
     private lateinit var blockerJs: String
     private var docStartSupported = false
     private var fileCallback: ValueCallback<Array<Uri>>? = null
@@ -119,8 +120,13 @@ class MainActivity : Activity() {
             webView.restoreState(savedInstanceState)
         } else {
             webView.loadUrl(RouteRules.BASE + RouteRules.MAIN)
-            AppUpdater(this, BuildConfig.UPDATE_REPO, BuildConfig.VERSION_CODE).checkAsync()
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Reopening from recents only resumes the activity, so check here, not in onCreate.
+        updater.checkAsync()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

@@ -16,6 +16,20 @@ class UpdateCheckTest {
         assertNull(UpdateCheck.versionFromTag(null))
     }
 
+    @Test fun tagFromLatestReleaseRedirect() {
+        assertEquals("v107", UpdateCheck.tagFromRedirect("https://github.com/o/r/releases/tag/v107"))
+        assertEquals("v107", UpdateCheck.tagFromRedirect("/o/r/releases/tag/v107/"))
+        assertNull(UpdateCheck.tagFromRedirect("https://github.com/o/r/releases"))
+        assertNull(UpdateCheck.tagFromRedirect(null))
+    }
+
+    @Test fun apkUrlFollowsReleaseNaming() {
+        assertEquals(
+            "https://github.com/o/r/releases/download/v107/UnReal-v107.apk",
+            UpdateCheck.apkUrl("o/r", "v107")
+        )
+    }
+
     @Test fun newerOnlyWhenTagVersionIsHigher() {
         assertTrue(UpdateCheck.isNewer("v102", 101))
         assertFalse(UpdateCheck.isNewer("v101", 101))

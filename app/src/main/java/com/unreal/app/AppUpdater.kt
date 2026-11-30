@@ -4,10 +4,10 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
 import androidx.core.content.FileProvider
-import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -26,9 +26,15 @@ class AppUpdater(
     private data class Release(val tag: String, val apkUrl: String)
 
     private val executor = Executors.newSingleThreadExecutor()
+    private var lastCheckAt = 0L
+    private var dialogShowing = false
 
+    /** Safe to call on every resume: runs at most once per [MIN_CHECK_INTERVAL_MS]. */
     fun checkAsync() {
-        if (repo.isBlank()) return
+        if (repo.isBlank() || dialogShowing) return
+        val now = SystemClock.elapsedRealtime()
+        if (lastCheckAt != 0L && now - lastCheckAt < MIN_CHECK_INTERVAL_MS) return
+        lastCheckAt = now
         executor.execute {
             val release = try {
                 fetchLatest()
@@ -42,32 +48,32 @@ class AppUpdater(
         }
     }
 
+    /**
+     * Reads the latest tag from the redirect of the public releases page instead of the
+     * GitHub API: the API allows only 60 unauthenticated requests per hour per IP, shared by
+     * every device on the same network.
+     */
     private fun fetchLatest(): Release? {
-        val conn = open("https://api.github.com/repos/$repo/releases/latest")
-        conn.setRequestProperty("Accept", "application/vnd.github+json")
+        val conn = open("https://github.com/$repo/releases/latest")
+        conn.instanceFollowRedirects = false
         try {
-            if (conn.responseCode != HttpURLConnection.HTTP_OK) return null
-            val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-            val assets = json.getJSONArray("assets")
-            for (i in 0 until assets.length()) {
-                val asset = assets.getJSONObject(i)
-                if (asset.getString("name").endsWith(".apk")) {
-                    return Release(json.getString("tag_name"), asset.getString("browser_download_url"))
-                }
-            }
-            return null
+            if (conn.responseCode !in 300..399) return null
+            val tag = UpdateCheck.tagFromRedirect(conn.getHeaderField("Location")) ?: return null
+            return Release(tag, UpdateCheck.apkUrl(repo, tag))
         } finally {
             conn.disconnect()
         }
     }
 
     private fun prompt(release: Release) {
-        if (activity.isFinishing || activity.isDestroyed) return
+        if (activity.isFinishing || activity.isDestroyed || dialogShowing) return
+        dialogShowing = true
         AlertDialog.Builder(activity)
             .setTitle("Update available")
             .setMessage("UnReal ${release.tag} is available. Download and install it now?")
             .setPositiveButton("Update") { _, _ -> download(release) }
             .setNegativeButton("Later", null)
+            .setOnDismissListener { dialogShowing = false }
             .show()
     }
 
@@ -121,5 +127,6 @@ class AppUpdater(
     private companion object {
         const val TAG = "UnRealUpdater"
         const val UPDATE_DIR = "updates"
+        const val MIN_CHECK_INTERVAL_MS = 10 * 60 * 1000L
     }
 }
