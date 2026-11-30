@@ -3,14 +3,14 @@ const assert = require('node:assert/strict');
 const { decideRoute, reelId, reelLockStep, EMPTY_LOCK } =
   require('../../app/src/main/assets/blocker.js');
 
-test('home redirects to inbox', () => {
-  assert.deepEqual(decideRoute('/'), { action: 'redirect', to: '/direct/inbox/' });
-  assert.deepEqual(decideRoute(''), { action: 'redirect', to: '/direct/inbox/' });
+test('home redirects to search', () => {
+  assert.deepEqual(decideRoute('/'), { action: 'redirect', to: '/explore/search/' });
+  assert.deepEqual(decideRoute(''), { action: 'redirect', to: '/explore/search/' });
 });
 
-test('reels tab redirects to inbox, with or without trailing slash', () => {
-  assert.deepEqual(decideRoute('/reels/'), { action: 'redirect', to: '/direct/inbox/' });
-  assert.deepEqual(decideRoute('/reels'), { action: 'redirect', to: '/direct/inbox/' });
+test('reels tab redirects to search, with or without trailing slash', () => {
+  assert.deepEqual(decideRoute('/reels/'), { action: 'redirect', to: '/explore/search/' });
+  assert.deepEqual(decideRoute('/reels'), { action: 'redirect', to: '/explore/search/' });
 });
 
 test('explore grid redirects to search', () => {

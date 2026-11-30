@@ -6,15 +6,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RouteRulesTest {
-    @Test fun homeRedirectsToInbox() {
-        assertEquals(Decision.Redirect("/direct/inbox/"), RouteRules.decide("/"))
-        assertEquals(Decision.Redirect("/direct/inbox/"), RouteRules.decide(""))
-        assertEquals(Decision.Redirect("/direct/inbox/"), RouteRules.decide(null))
+    @Test fun homeRedirectsToSearch() {
+        assertEquals(Decision.Redirect("/explore/search/"), RouteRules.decide("/"))
+        assertEquals(Decision.Redirect("/explore/search/"), RouteRules.decide(""))
+        assertEquals(Decision.Redirect("/explore/search/"), RouteRules.decide(null))
     }
 
-    @Test fun reelsTabRedirectsToInbox() {
-        assertEquals(Decision.Redirect("/direct/inbox/"), RouteRules.decide("/reels/"))
-        assertEquals(Decision.Redirect("/direct/inbox/"), RouteRules.decide("/reels"))
+    @Test fun reelsTabRedirectsToSearch() {
+        assertEquals(Decision.Redirect("/explore/search/"), RouteRules.decide("/reels/"))
+        assertEquals(Decision.Redirect("/explore/search/"), RouteRules.decide("/reels"))
     }
 
     @Test fun exploreRedirectsToSearch() {
@@ -27,6 +27,13 @@ class RouteRulesTest {
                "/reel/ABC/", "/reels/ABC/", "/p/ABC/", "/accounts/login/").forEach {
             assertEquals(it, Decision.Allow, RouteRules.decide(it))
         }
+    }
+
+    @Test fun mainPageIsSearch() {
+        assertTrue(RouteRules.isMain("/explore/search/"))
+        assertTrue(RouteRules.isMain("/explore/search"))
+        assertFalse(RouteRules.isMain("/direct/inbox/"))
+        assertFalse(RouteRules.isMain(null))
     }
 
     @Test fun instagramHosts() {

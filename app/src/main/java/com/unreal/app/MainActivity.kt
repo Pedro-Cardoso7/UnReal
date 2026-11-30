@@ -118,7 +118,7 @@ class MainActivity : Activity() {
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState)
         } else {
-            webView.loadUrl(RouteRules.BASE + RouteRules.INBOX)
+            webView.loadUrl(RouteRules.BASE + RouteRules.MAIN)
         }
     }
 
@@ -143,14 +143,14 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Back goes to the previous page, except on the DM inbox (or when there is no history):
-     * there the first press shows a hint and only a second press within [EXIT_WINDOW_MS] exits.
+     * Off the main (search) page: back goes to the previous page, or to the main page when
+     * there is no history. On the main page: the first press shows a hint and only a second
+     * press within [EXIT_WINDOW_MS] exits.
      */
     private fun handleBack() {
         val path = webView.url?.let { Uri.parse(it).path }
-        val atInbox = path == null || path.trimEnd('/') == RouteRules.INBOX.trimEnd('/')
-        if (!atInbox && webView.canGoBack()) {
-            webView.goBack()
+        if (!RouteRules.isMain(path)) {
+            if (webView.canGoBack()) webView.goBack() else webView.loadUrl(RouteRules.BASE + RouteRules.MAIN)
             return
         }
         val now = SystemClock.elapsedRealtime()

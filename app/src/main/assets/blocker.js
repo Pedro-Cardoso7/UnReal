@@ -1,7 +1,6 @@
 (function () {
   'use strict';
 
-  var INBOX = '/direct/inbox/';
   var SEARCH = '/explore/search/';
   var REEL_RE = /^\/reels?\/([A-Za-z0-9_-]+)\/?$/;
   var EMPTY_LOCK = { lockedId: null, lockedPath: null };
@@ -13,8 +12,7 @@
 
   function decideRoute(path) {
     var p = normalize(path);
-    if (p === '/' || p === '/reels/') return { action: 'redirect', to: INBOX };
-    if (p === '/explore/') return { action: 'redirect', to: SEARCH };
+    if (p === '/' || p === '/reels/' || p === '/explore/') return { action: 'redirect', to: SEARCH };
     return { action: 'allow' };
   }
 
@@ -80,7 +78,8 @@
   }, { capture: true, passive: false });
 
   // Cosmetic: hide links to blocked destinations. Blocking never depends on this.
-  var CSS = 'a[href="/"],a[href="/reels/"],a[href="/explore/"]{display:none!important}';
+  // The Explore tab icon stays visible: its target redirects to search, the main page.
+  var CSS = 'a[href="/"],a[href="/reels/"]{display:none!important}';
   function addStyle() {
     if (document.getElementById('unreal-css')) return;
     var s = document.createElement('style');

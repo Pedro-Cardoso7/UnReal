@@ -7,14 +7,15 @@ sealed interface Decision {
 
 object RouteRules {
     const val BASE = "https://www.instagram.com"
-    const val INBOX = "/direct/inbox/"
-    const val SEARCH = "/explore/search/"
+    /** Main page of the app: Instagram's search page (has the bottom tab bar). */
+    const val MAIN = "/explore/search/"
 
     fun decide(path: String?): Decision = when (normalize(path)) {
-        "/", "/reels/" -> Decision.Redirect(INBOX)
-        "/explore/" -> Decision.Redirect(SEARCH)
+        "/", "/reels/", "/explore/" -> Decision.Redirect(MAIN)
         else -> Decision.Allow
     }
+
+    fun isMain(path: String?): Boolean = normalize(path) == MAIN
 
     fun isInstagramHost(host: String?): Boolean {
         val h = host?.lowercase() ?: return false
